@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Guitar Battleship">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>Guitar Battleship</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0a0e1a;
+            --surface: #141a2e;
+            --surface2: #1c2440;
+            --accent: #4a9eff;
+            --accent-glow: rgba(74, 158, 255, 0.3);
+            --correct: #22c55e;
+            --wrong: #ef4444;
+            --text: #e8eaf0;
+            --text-dim: #8892a8;
+            --gold: #f59e0b;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── Title ── */
+        .title {
+            text-align: center;
+            padding: 20px 0 8px;
+        }
+        .title h1 {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .title p {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* ── Mode Selector ── */
+        .mode-selector {
+            display: flex;
+            gap: 8px;
+            margin: 16px 0;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 12px 8px;
+            border: 2px solid var(--surface2);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--text-dim);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .mode-btn.active {
+            border-color: var(--accent);
+            background: rgba(74, 158, 255, 0.1);
+            color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        .mode-btn span {
+            display: block;
+            font-size: 11px;
+            font-weight: 400;
+            margin-top: 2px;
+            opacity: 0.7;
+        }
+
+        /* ── Score Bar ── */
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--surface);
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        .score-item {
+            text-align: center;
+        }
+        .score-item .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+        }
+        .score-item .value {
+            font-size: 22px;
+            font-weight: 800;
+        }
+        .score-item .value.correct-color { color: var(--correct); }
+        .score-item .value.wrong-color { color: var(--wrong); }
+        .score-item .value.streak-color { color: var(--gold); }
+        .score-item .value.pct-color { color: var(--accent); }
+
+        /* ── Challenge Card ── */
+        .challenge-card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 16px;
+            border: 1px solid var(--surface2);
+        }
+        .challenge-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            margin-bottom: 12px;
+        }
+        .challenge-location {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .challenge-detail {
+            font-size: 14px;
+            color: var(--text-dim);
+        }
+
+        /* ── Fretboard Visual ── */
+        .fretboard-container {
+            margin-bottom: 16px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .fretboard {
+            width: 100%;
+            min-width: 360px;
+        }
+        .fretboard-svg {
+            width: 100%;
+            height: auto;
+        }
+
+        /* ── Answer Buttons ── */
+        .answer-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .answer-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .answer-btn {
+            padding: 14px 4px;
+            border: 2px solid var(--surface2);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .answer-btn:active {
+            transform: scale(0.95);
+        }
+        .answer-btn.correct {
+            border-color: var(--correct);
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--correct);
+        }
+        .answer-btn.wrong {
+            border-color: var(--wrong);
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--wrong);
+        }
+        .answer-btn .note-sub {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--text-dim);
+            display: block;
+            margin-top: 2px;
+        }
+
+        /* ── Feedback ── */
+        .feedback {
+            text-align: center;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+        .feedback.correct {
+            background: rgba(34, 197, 94, 0.12);
+            color: var(--correct);
+        }
+        .feedback.wrong {
+            background: rgba(239, 68, 68, 0.12);
+            color: var(--wrong);
+        }
+        .feedback.waiting {
+            color: var(--text-dim);
+            font-weight: 400;
+            font-size: 13px;
+        }
+
+        /* ── Controls ── */
+        .controls {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+            padding-bottom: env(safe-area-inset-bottom, 8px);
+        }
+        .ctrl-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ctrl-btn:active { transform: scale(0.97); }
+        .btn-next {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-reset {
+            background: var(--surface2);
+            color: var(--text-dim);
+            flex: 0.4;
+        }
+
+        /* ── Start Screen ── */
+        .start-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 24px;
+        }
+        .start-screen .guitar-icon {
+            font-size: 64px;
+            line-height: 1;
+        }
+        .start-screen h2 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .start-screen p {
+            font-size: 14px;
+            color: var(--text-dim);
+            max-width: 300px;
+            line-height: 1.5;
+        }
+        .btn-start {
+            padding: 16px 48px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: #fff;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+        }
+        .btn-start:active { transform: scale(0.97); }
+
+        /* ── Highlight on fretboard ── */
+        .fret-highlight {
+            fill: var(--accent);
+            opacity: 0.9;
+        }
+        .fret-highlight-ring {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 4;
+            opacity: 0.4;
+        }
+
+        @media (max-width: 380px) {
+            .answer-grid { grid-template-columns: repeat(3, 1fr); }
+            .challenge-location { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app" id="app"></div>
+
+    <script>
+    // ── Guitar Note Data ──
+    const STRING_NAMES = ['E', 'B', 'G', 'D', 'A', 'E'];
+    const STRING_LABELS = ['1st (high E)', '2nd (B)', '3rd (G)', '4th (D)', '5th (A)', '6th (low E)'];
+    const OPEN_NOTES = [
+        ['E', 4], ['B', 3], ['G', 3], ['D', 3], ['A', 2], ['E', 2]
+    ];
+
+    const ALL_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const WHOLE_NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+    const NOTE_TO_INDEX = {};
+    ALL_NOTES.forEach((n, i) => NOTE_TO_INDEX[n] = i);
+
+    function getNote(stringIndex, fret) {
+        const [openNote] = OPEN_NOTES[stringIndex];
+        const idx = (NOTE_TO_INDEX[openNote] + fret) % 12;
+        return ALL_NOTES[idx];
+    }
+
+    function isWholeNote(note) {
+        return !note.includes('#');
+    }
+
+    function getEnharmonic(note) {
+        const map = { 'C#': 'Db', 'D#': 'Eb', 'F#': 'Gb', 'G#': 'Ab', 'A#': 'Bb' };
+        return map[note] || null;
+    }
+
+    // ── Build all positions ──
+    function buildPositions(mode) {
+        const positions = [];
+        for (let s = 0; s < 6; s++) {
+            for (let f = 0; f <= 12; f++) {
+                const note = getNote(s, f);
+                if (mode === 'whole' && !isWholeNote(note)) continue;
+                positions.push({ string: s, fret: f, note });
+            }
+        }
+        return positions;
+    }
+
+    // ── Shuffle ──
+    function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    // ── Game State ──
+    let state = {
+        screen: 'start',
+        mode: 'whole',
+        positions: [],
+        currentIndex: 0,
+        current: null,
+        correct: 0,
+        wrong: 0,
+        streak: 0,
+        bestStreak: 0,
+        total: 0,
+        answered: false,
+        feedbackType: null,
+        feedbackText: '',
+        selectedAnswer: null,
+    };
+
+    function startGame() {
+        state.positions = shuffle(buildPositions(state.mode));
+        state.currentIndex = 0;
+        state.current = state.positions[0];
+        state.correct = 0;
+        state.wrong = 0;
+        state.streak = 0;
+        state.bestStreak = 0;
+        state.total = 0;
+        state.answered = false;
+        state.feedbackType = null;
+        state.selectedAnswer = null;
+        state.screen = 'game';
+        render();
+    }
+
+    function nextChallenge() {
+        state.currentIndex++;
+        if (state.currentIndex >= state.positions.length) {
+            state.positions = shuffle(buildPositions(state.mode));
+            state.currentIndex = 0;
+        }
+        state.current = state.positions[state.currentIndex];
+        state.answered = false;
+        state.feedbackType = null;
+        state.feedbackText = '';
+        state.selectedAnswer = null;
+        render();
+    }
+
+    function answer(note) {
+        if (state.answered) return;
+        state.answered = true;
+        state.selectedAnswer = note;
+        state.total++;
+
+        const correctNote = state.current.note;
+        const enharmonic = getEnharmonic(correctNote);
+        const isCorrect = (note === correctNote || note === enharmonic);
+
+        if (isCorrect) {
+            state.correct++;
+            state.streak++;
+            if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+            state.feedbackType = 'correct';
+            const msgs = ['Nailed it!', 'Correct!', 'You got it!', 'Nice one!', 'Bullseye!'];
+            state.feedbackText = msgs[Math.floor(Math.random() * msgs.length)];
+        } else {
+            state.wrong++;
+            state.streak = 0;
+            state.feedbackType = 'wrong';
+            let ans = correctNote;
+            if (enharmonic) ans += ' / ' + enharmonic;
+            state.feedbackText = `It was ${ans}`;
+        }
+        render();
+    }
+
+    function setMode(mode) {
+        state.mode = mode;
+        render();
+    }
+
+    // ── Build answer choices ──
+    function getAnswerChoices(correctNote, mode) {
+        if (mode === 'whole') {
+            // Always show all 7 whole notes
+            return shuffle([...WHOLE_NOTES]);
+        }
+        // All notes mode: show all 12 notes
+        return shuffle([...ALL_NOTES]);
+    }
+
+    // ── Fretboard SVG ──
+    function buildFretboardSVG(highlightString, highlightFret) {
+        const frets = 13;
+        const strings = 6;
+        const fretWidth = 84;
+        const stringSpacing = 48;
+        const leftPad = 90;
+        const topPad = 60;
+        const w = leftPad + frets * fretWidth + 30;
+        const h = topPad + (strings - 1) * stringSpacing + 60;
+
+        let svg = `<svg class="fretboard-svg" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
+
+        // Nut
+        svg += `<rect x="${leftPad - 6}" y="${topPad - 6}" width="12" height="${(strings - 1) * stringSpacing + 12}" fill="#c8ccd4" rx="3"/>`;
+
+        // Frets
+        for (let f = 1; f <= 12; f++) {
+            const x = leftPad + f * fretWidth;
+            svg += `<line x1="${x}" y1="${topPad - 6}" x2="${x}" y2="${topPad + (strings - 1) * stringSpacing + 6}" stroke="#3a4060" stroke-width="4"/>`;
+        }
+
+        // Fret dots
+        const dotFrets = [3, 5, 7, 9];
+        dotFrets.forEach(f => {
+            const x = leftPad + (f - 0.5) * fretWidth;
+            const y = topPad + 2.5 * stringSpacing;
+            svg += `<circle cx="${x}" cy="${y}" r="9" fill="#2a3050"/>`;
+        });
+        // Double dot at 12
+        const x12 = leftPad + 11.5 * fretWidth;
+        svg += `<circle cx="${x12}" cy="${topPad + 1.5 * stringSpacing}" r="9" fill="#2a3050"/>`;
+        svg += `<circle cx="${x12}" cy="${topPad + 3.5 * stringSpacing}" r="9" fill="#2a3050"/>`;
+
+        // Strings
+        for (let s = 0; s < strings; s++) {
+            const y = topPad + s * stringSpacing;
+            const thickness = 2 + s * 0.8;
+            svg += `<line x1="${leftPad}" y1="${y}" x2="${leftPad + 12 * fretWidth}" y2="${y}" stroke="#6b7394" stroke-width="${thickness}"/>`;
+        }
+
+        // String labels
+        for (let s = 0; s < strings; s++) {
+            const y = topPad + s * stringSpacing + 8;
+            svg += `<text x="36" y="${y}" fill="#6b7394" font-size="28" font-family="monospace" text-anchor="middle">${STRING_NAMES[s]}</text>`;
+        }
+
+        // Fret numbers
+        for (let f = 1; f <= 12; f++) {
+            const x = leftPad + (f - 0.5) * fretWidth;
+            svg += `<text x="${x}" y="${h - 6}" fill="#4a5070" font-size="22" font-family="monospace" text-anchor="middle">${f}</text>`;
+        }
+
+        // Highlight
+        if (highlightString !== null && highlightFret !== null) {
+            const hy = topPad + highlightString * stringSpacing;
+            let hx;
+            if (highlightFret === 0) {
+                hx = leftPad - 30;
+            } else {
+                hx = leftPad + (highlightFret - 0.5) * fretWidth;
+            }
+            svg += `<circle cx="${hx}" cy="${hy}" r="27" class="fret-highlight-ring"/>`;
+            svg += `<circle cx="${hx}" cy="${hy}" r="18" class="fret-highlight"/>`;
+            svg += `<text x="${hx}" y="${hy + 7}" fill="#fff" font-size="18" font-weight="bold" font-family="sans-serif" text-anchor="middle">?</text>`;
+        }
+
+        svg += `</svg>`;
+        return svg;
+    }
+
+    // ── Render ──
+    function render() {
+        const app = document.getElementById('app');
+
+        if (state.screen === 'start') {
+            app.innerHTML = `
+                <div class="title">
+                    <h1>Guitar Battleship</h1>
+                    <p>Master every note on the fretboard</p>
+                </div>
+                <div class="mode-selector">
+                    <button class="mode-btn ${state.mode === 'whole' ? 'active' : ''}" onclick="setMode('whole')">
+                        Whole Notes
+                        <span>A B C D E F G</span>
+                    </button>
+                    <button class="mode-btn ${state.mode === 'all' ? 'active' : ''}" onclick="setMode('all')">
+                        All Notes
+                        <span>Including # and b</span>
+                    </button>
+                </div>
+                <div class="start-screen">
+                    <div class="guitar-icon">&#127928;</div>
+                    <h2>Know Your Fretboard</h2>
+                    <p>Bill Hugo's challenge: I'll call out a string and fret &mdash; you name that note. Like battleship, but for guitar mastery.</p>
+                    <button class="btn-start" onclick="startGame()">Start Drilling</button>
+                </div>
+            `;
+            return;
+        }
+
+        const cur = state.current;
+        const pct = state.total > 0 ? Math.round((state.correct / state.total) * 100) : 0;
+
+        const choices = getAnswerChoices(cur.note, state.mode);
+
+        let answersHTML = choices.map(note => {
+            let cls = 'answer-btn';
+            if (state.answered) {
+                const enharmonic = getEnharmonic(cur.note);
+                if (note === cur.note || note === enharmonic) {
+                    cls += ' correct';
+                } else if (note === state.selectedAnswer) {
+                    cls += ' wrong';
+                }
+            }
+            const enh = getEnharmonic(note);
+            const sub = enh ? `<span class="note-sub">(${enh})</span>` : '';
+            return `<button class="${cls}" onclick="answer('${note}')">${note}${sub}</button>`;
+        }).join('');
+
+        let feedbackHTML = '';
+        if (state.feedbackType === 'correct') {
+            feedbackHTML = `<div class="feedback correct">${state.feedbackText}</div>`;
+        } else if (state.feedbackType === 'wrong') {
+            feedbackHTML = `<div class="feedback wrong">${state.feedbackText}</div>`;
+        } else {
+            feedbackHTML = `<div class="feedback waiting">What note is this?</div>`;
+        }
+
+        const fretLabel = cur.fret === 0 ? 'Open string' : `Fret ${cur.fret}`;
+
+        app.innerHTML = `
+            <div class="title">
+                <h1>Guitar Battleship</h1>
+            </div>
+            <div class="mode-selector">
+                <button class="mode-btn ${state.mode === 'whole' ? 'active' : ''}" onclick="if(!state.answered){setMode('whole');startGame();}">
+                    Whole Notes
+                </button>
+                <button class="mode-btn ${state.mode === 'all' ? 'active' : ''}" onclick="if(!state.answered){setMode('all');startGame();}">
+                    All Notes
+                </button>
+            </div>
+            <div class="score-bar">
+                <div class="score-item">
+                    <div class="label">Correct</div>
+                    <div class="value correct-color">${state.correct}</div>
+                </div>
+                <div class="score-item">
+                    <div class="label">Wrong</div>
+                    <div class="value wrong-color">${state.wrong}</div>
+                </div>
+                <div class="score-item">
+                    <div class="label">Streak</div>
+                    <div class="value streak-color">${state.streak}</div>
+                </div>
+                <div class="score-item">
+                    <div class="label">Accuracy</div>
+                    <div class="value pct-color">${pct}%</div>
+                </div>
+            </div>
+            <div class="challenge-card">
+                <div class="challenge-label">Find This Note</div>
+                <div class="challenge-location">${STRING_LABELS[cur.string]}</div>
+                <div class="challenge-detail">${fretLabel}</div>
+            </div>
+            <div class="fretboard-container">
+                ${buildFretboardSVG(cur.string, cur.fret)}
+            </div>
+            <div class="answer-section">
+                ${feedbackHTML}
+                <div class="answer-grid">${answersHTML}</div>
+                <div class="controls">
+                    <button class="ctrl-btn btn-reset" onclick="state.screen='start';render();">Menu</button>
+                    <button class="ctrl-btn btn-next" onclick="nextChallenge()" ${!state.answered ? 'style="opacity:0.4;pointer-events:none"' : ''}>Next &rarr;</button>
+                </div>
+            </div>
+        `;
+    }
+
+    // ── Init ──
+    render();
+
+    // Keyboard shortcut: Enter/Space for next
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            if (state.screen === 'game' && state.answered) {
+                e.preventDefault();
+                nextChallenge();
+            }
+        }
+    });
+    </script>
+</body>
+</html>
